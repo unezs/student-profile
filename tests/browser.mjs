@@ -1,0 +1,60 @@
+
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5176','--strictPort'], {stdio:'pipe',windowsHide:true});
+let browser;
+try {
+  await new Promise((resolve,reject) => {
+    const timeout=setTimeout(()=>reject(new Error('Server timeout')),15000);
+    server.stdout.on('data',chunk=>{if(chunk.toString().includes('Local:')){clearTimeout(timeout);resolve();}});
+    server.once('error',reject);
+    server.once('exit',code=>{if(code)reject(new Error('Server exit '+code));});
+  });
+  browser=await chromium.launch({channel:'chrome',headless:true});
+  const page=await browser.newPage({viewport:{width:1366,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:5176');
+  await page.getByRole('heading',{name:'Навыки и направление'}).waitFor();
+  await page.getByRole('button',{name:'Сохранить профиль'}).click();
+  await page.getByRole('alert').filter({hasText:'Выберите направление'}).waitFor();
+  await page.locator('#specialty').selectOption('frontend');
+  await page.getByRole('button',{name:'Добавить навык',exact:true}).click();
+  await page.getByRole('alert').filter({hasText:'Введите навык'}).waitFor();
+  await page.getByLabel('Название навыка').fill('React');
+  await page.locator('#new-level').selectOption('2');
+  await page.getByRole('button',{name:'Добавить навык',exact:true}).click();
+  await page.getByLabel('Название навыка').fill(' react ');
+  await page.getByRole('button',{name:'Добавить навык',exact:true}).click();
+  await page.getByRole('alert').filter({hasText:'Навык уже добавлен'}).waitFor();
+  await page.getByLabel('Название навыка').fill('TypeScript');
+  await page.getByLabel('Название навыка').press('Enter');
+  await page.getByLabel('Уровень: TypeScript',{exact:true}).selectOption('3');
+  await page.getByRole('button',{name:'Сохранить профиль'}).click();
+  await page.reload();
+  assert.equal(await page.locator('#specialty').inputValue(),'frontend');
+  assert.equal(await page.getByLabel('Уровень: TypeScript',{exact:true}).inputValue(),'3');
+  await page.getByRole('button',{name:'Удалить React',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Удалить React',exact:true}).count(),0);
+  await page.locator('#specialty').selectOption('data-analyst');
+  await page.getByRole('button',{name:'Сохранить профиль'}).click();
+  await page.reload();
+  assert.equal(await page.locator('#specialty').inputValue(),'data-analyst');
+  assert.equal(await page.locator('.skill-row').count(),1);
+  await page.getByLabel('Название навыка').fill('SQL');
+  await page.locator('#new-level').selectOption('1');
+  await page.getByRole('button',{name:'Добавить навык',exact:true}).click();
+  await page.getByRole('button',{name:'Сохранить профиль'}).click();
+  await mkdir('screenshots',{recursive:true});
+  await page.screenshot({path:'screenshots/desktop.png',fullPage:true});
+  await page.setViewportSize({width:375,height:812});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+  await page.screenshot({path:'screenshots/mobile.png',fullPage:true});
+  await page.evaluate(()=>localStorage.setItem('student-profile:v1','broken'));
+  await page.reload();
+  await page.getByRole('alert').filter({hasText:'Не удалось прочитать'}).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS: validation, duplicate prevention, Enter, levels, delete, specialty, persistence, corrupt storage, mobile overflow, browser errors');
+} finally { await browser?.close();server.kill(); }
+
