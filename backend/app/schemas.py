@@ -18,3 +18,14 @@ class ProfileResponse(BaseModel):
     created_at: datetime | None = None
     class Config:
         from_attributes = True
+
+class SpecialtyResponse(BaseModel):
+    id: int
+    code: str
+    name: str
+
+    class Config:
+        from_attributes = True
+
+class SpecialtyListResponse(BaseModel):
+    specialties: List[SpecialtyResponse]
