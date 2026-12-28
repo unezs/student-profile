@@ -27,5 +27,32 @@ class SpecialtyResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 class SpecialtyListResponse(BaseModel):
     specialties: List[SpecialtyResponse]
+    
+
+class RouteRequest(BaseModel):
+    profile_id: int
+    specialty_id: int
+
+
+class GapItem(BaseModel):
+    skill_id: int
+    current_level: int
+    required_level: int
+    reason: str  # "direct" | "prerequisite"
+
+
+class StepItem(BaseModel):
+    order: int
+    skill_id: int
+    material_ids: List[int] = []
+
+
+class RouteResponse(BaseModel):
+    id: int | None = None
+    graph_version: str
+    gaps: List[GapItem]
+    steps: List[StepItem]
+    estimated_hours: float | None = None

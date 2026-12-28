@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import Student, StudentSkill, Skill, Specialty
-from app.schemas import ProfileCreate, ProfileUpdate, ProfileResponse, SkillItem, SpecialtyResponse, SpecialtyListResponse
+from app.models import Student, StudentSkill, Skill
+from app.schemas import ProfileCreate, ProfileUpdate, ProfileResponse, SkillItem
 
 router = APIRouter(prefix="/api/v1/profiles", tags=["profiles"])
 
@@ -44,10 +44,3 @@ def update_profile(profile_id: int, payload: ProfileUpdate, db: Session = Depend
         db.add(StudentSkill(student_id=profile_id, skill_id=it.skill_id, level=it.level))
     db.commit(); db.refresh(s)
     return _resp(s)
-
-@router.get("", response_model=SpecialtyListResponse)
-def list_specialties(db: Session = Depends(get_db)):
-    items = db.query(Specialty).all()
-    return SpecialtyListResponse(
-        specialties=[SpecialtyResponse.model_validate(s) for s in items]
-    )
