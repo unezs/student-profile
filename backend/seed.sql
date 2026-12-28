@@ -82,3 +82,37 @@ INSERT INTO prerequisites (source_skill_id, target_skill_id, type) VALUES
 (12, 11, 'prerequisite'),  -- NumPy => Pandas
 (16, 17, 'prerequisite'),  -- Алгоритмы => Структуры данных
 (17, 7, 'prerequisite');   -- Структуры данных => Python
+
+INSERT INTO materials (id, title, url, type, language, estimated_hours, checked_at) VALUES
+(1, 'Python Official Tutorial', 'https://docs.python.org/3/tutorial/', 'курс', 'en', 10, '2026-12-01'),
+(2, 'SQLBolt', 'https://sqlbolt.com/', 'курс', 'en', 5, '2026-12-01'),
+(3, 'React Documentation', 'https://react.dev/learn', 'курс', 'en', 8, '2026-12-01');
+
+INSERT INTO material_skills (material_id, skill_id) VALUES
+(1, 7),  -- Python
+(2, 9),  -- SQL
+(3, 5);  -- React
+
+INSERT INTO materials (id, title, url, type, language, estimated_hours, checked_at) VALUES
+(1,  'Python Official Tutorial',   'https://docs.python.org/3/tutorial/',                        'курс',    'en', 10, '2026-12-01'),
+(2,  'SQLBolt',                    'https://sqlbolt.com/',                                     'курс',    'en', 5,  '2026-12-01'),
+(3,  'React Documentation',        'https://react.dev/learn',                                  'курс',    'en', 8,  '2026-12-01'),
+(4,  'Django Docs',                'https://docs.djangoproject.com/',                          'курс',    'en', 12, '2026-12-01'),
+(5,  'FastAPI Docs',               'https://fastapi.tiangolo.com/',                            'курс',    'en', 6,  '2026-12-01'),
+(6,  'PostgreSQL Tutorial',        'https://www.postgresql.org/docs/current/tutorial.html',    'курс',    'en', 7,  '2026-12-01'),
+(7,  'Git Book',                   'https://git-scm.com/book/ru/v2',                           'книга',   'ru', 6,  '2026-12-01'),
+(8,  'Docker Getting Started',     'https://docs.docker.com/get-started/',                     'курс',    'en', 5,  '2026-12-01'),
+(9,  'Linux Journey',              'https://linuxjourney.com/',                                'курс',    'en', 8,  '2026-12-01'),
+(10, 'REST API Tutorial',          'https://restfulapi.net/',                                  'статья',  'en', 3,  '2026-12-01');
+
+INSERT INTO material_skills (material_id, skill_id) VALUES
+(1, 7),   -- Python
+(2, 9),   -- SQL
+(3, 5),   -- React
+(4, 22),  -- Django
+(5, 8),   -- FastAPI
+(6, 10),  -- PostgreSQL
+(7, 6),   -- Git
+(8, 13),  -- Docker
+(9, 14),  -- Linux
+(10, 15); -- REST API

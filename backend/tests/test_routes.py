@@ -110,3 +110,95 @@ def test_specialty_not_found(client, seed_catalog):
     pid = _create_profile(client, [])
     r = client.post("/api/v1/routes", json={"profile_id": pid, "specialty_id": 999})
     assert r.status_code == 404
+
+def test_transferred_skills(client, seed_catalog):
+    """Навык, освоенный на уровне >= required, попадает в transferred."""
+    # seed_catalog: требование Django(3) required 2
+    pid = _create_profile(client, [{"skill_id": 3, "level": 2}])
+    r = client.post("/api/v1/routes", json={"profile_id": pid, "specialty_id": 1})
+    assert r.status_code == 200
+    body = r.json()
+    transferred = body["transferred"]
+    assert any(t["skill_id"] == 3 for t in transferred)
+    # Django не в gaps
+    assert all(g["skill_id"] != 3 for g in body["gaps"])
+
+
+def test_materials_filled_in_steps(client, seed_catalog, db):
+    """Если для навыка есть материал, material_ids не пуст."""
+    # добавить материал для Django(3)
+    from app.models import Material, MaterialSkill
+    db.add(Material(id=1, title="Django Docs", url="https://docs.djangoproject.com/",
+                    type="курс", language="en", estimated_hours=8, checked_at="2026-12-01"))
+    db.add(MaterialSkill(material_id=1, skill_id=3))
+    db.commit()
+
+    pid = _create_profile(client, [])
+    r = client.post("/api/v1/routes", json={"profile_id": pid, "specialty_id": 1})
+    assert r.status_code == 200
+    steps = r.json()["steps"]
+    django_step = [s for s in steps if s["skill_id"] == 3]
+    assert django_step and django_step[0]["material_ids"] == [1]
+    assert r.json()["estimated_hours"] > 0
+
+
+def test_materials_endpoint(client, seed_catalog, db):
+    """GET /materials?skill_id=3 возвращает материал."""
+    from app.models import Material, MaterialSkill
+    db.add(Material(id=1, title="Django Docs", url="https://docs.djangoproject.com/",
+                    type="курс", language="en", estimated_hours=8, checked_at="2026-12-01"))
+    db.add(MaterialSkill(material_id=1, skill_id=3))
+    db.commit()
+
+    r = client.get("/api/v1/materials?skill_id=3")
+    assert r.status_code == 200
+    items = r.json()["items"]
+    assert len(items) == 1
+    assert items[0]["title"] == "Django Docs"
+
+def test_transferred_skills(client, seed_catalog):
+    """Навык, освоенный на уровне >= required, попадает в transferred."""
+    pid = _create_profile(client, [{"skill_id": 3, "level": 2}])
+    r = client.post("/api/v1/routes", json={"profile_id": pid, "specialty_id": 1})
+    assert r.status_code == 200
+    body = r.json()
+    assert any(t["skill_id"] == 3 for t in body["transferred"])
+    assert all(g["skill_id"] != 3 for g in body["gaps"])
+
+
+def test_materials_filled_in_steps(client, seed_catalog, db):
+    """Если для навыка есть материал, material_ids не пуст, estimated_hours > 0."""
+    from app.models import Material, MaterialSkill
+    db.add(Material(
+        id=1, title="Django Docs", url="https://docs.djangoproject.com/",
+        type="курс", language="en", estimated_hours=8, checked_at="2026-12-01"
+    ))
+    db.add(MaterialSkill(material_id=1, skill_id=3))
+    db.commit()
+
+    pid = _create_profile(client, [])
+    r = client.post("/api/v1/routes", json={"profile_id": pid, "specialty_id": 1})
+    assert r.status_code == 200
+    body = r.json()
+    steps = body["steps"]
+    django_step = [s for s in steps if s["skill_id"] == 3]
+    assert django_step and django_step[0]["material_ids"] == [1]
+    assert body["estimated_hours"] > 0
+
+
+def test_materials_endpoint(client, seed_catalog, db):
+    """GET /materials?skill_id=3 возвращает материал."""
+    from app.models import Material, MaterialSkill
+    db.add(Material(
+        id=1, title="Django Docs", url="https://docs.djangoproject.com/",
+        type="курс", language="en", estimated_hours=8, checked_at="2026-12-01"
+    ))
+    db.add(MaterialSkill(material_id=1, skill_id=3))
+    db.commit()
+
+    r = client.get("/api/v1/materials?skill_id=3")
+    assert r.status_code == 200
+    items = r.json()["items"]
+    assert len(items) == 1
+    assert items[0]["title"] == "Django Docs"
+    assert items[0]["skill_ids"] == [3]

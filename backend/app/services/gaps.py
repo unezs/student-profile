@@ -61,3 +61,25 @@ def expand_with_prerequisites(db, direct_gaps: list[dict],
     for g in direct_gaps:
         collect(g["skill_id"])
     return result
+
+def find_transferred_skills(db, student_id: int, specialty_id: int) -> list[dict]:
+    """Навыки, которые уже освоены достаточно для специальности."""
+    reqs = db.query(Requirement).filter(
+        Requirement.specialty_id == specialty_id
+    ).all()
+    student_levels = {
+        s.skill_id: s.level
+        for s in db.query(StudentSkill).filter(
+            StudentSkill.student_id == student_id
+        ).all()
+    }
+    transferred = []
+    for req in reqs:
+        current = student_levels.get(req.skill_id, 0)
+        if current >= req.required_level:
+            transferred.append({
+                "skill_id": req.skill_id,
+                "current_level": current,
+                "required_level": req.required_level,
+            })
+    return transferred
