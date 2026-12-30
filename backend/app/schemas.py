@@ -6,7 +6,7 @@ from datetime import datetime, date
 
 class SkillItem(BaseModel):
     skill_id: int
-    level: int = Field(..., ge=0, le=3)
+    level: int = Field(..., ge=0, le=3, strict=True)
 
 
 class ProfileCreate(BaseModel):

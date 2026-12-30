@@ -56,7 +56,7 @@ def expand_with_prerequisites(db, direct_gaps: list[dict],
                         "priority": 1,          # транзитивные — низший приоритет
                         "reason": "prerequisite",
                     })
-                    collect(src)  # рекурсивно вверх
+                collect(src)  # рекурсивно вверх
 
     for g in direct_gaps:
         collect(g["skill_id"])

@@ -5,16 +5,10 @@ from sqlalchemy.orm import sessionmaker
 from app.database import Base, get_db
 from app.main import app
 from app.models import Skill, Specialty, Requirement, Prerequisite
-import os
-from dotenv import load_dotenv
+from sqlalchemy.pool import StaticPool
 
-load_dotenv()
-
-TEST_DB_URL = os.getenv("DATABASE_TEST_URL")
-if not TEST_DB_URL:
-    raise RuntimeError("DATABASE_TEST_URL не задан в .env")
-
-engine = create_engine(TEST_DB_URL)
+engine = create_engine("sqlite://", poolclass=StaticPool,
+                       connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @pytest.fixture(scope="function")

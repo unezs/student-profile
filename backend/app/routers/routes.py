@@ -38,8 +38,11 @@ def create_route(payload: RouteRequest, db: Session = Depends(get_db)):
     # 3. прямые пробелы
     direct_gaps = find_direct_gaps(db, payload.profile_id, payload.specialty_id)
 
+    # Check prerequisites even when the dependent skill itself is already known.
+    roots = [dict(skill_id=r.skill_id) for r in specialty.requirements
+             if r.required_level > 0 and student_levels.get(r.skill_id, 0) >= r.required_level]
     # 4. транзитивные предпосылки
-    gaps_raw = expand_with_prerequisites(db, direct_gaps, student_levels)
+    gaps_raw = expand_with_prerequisites(db, roots + direct_gaps, student_levels)[len(roots):]
 
     # 5. порядок маршрута (может бросить GraphCycleError)
     try:

@@ -14,6 +14,8 @@ def _resp(s: Student) -> ProfileResponse:
     )
 
 def _check_skills(db: Session, items):
+    if len({item.skill_id for item in items}) != len(items):
+        raise HTTPException(422, 'Duplicate skill')
     for it in items:
         if not db.query(Skill).filter(Skill.id == it.skill_id).first():
             raise HTTPException(404, f"Skill {it.skill_id} not found")
