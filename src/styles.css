@@ -621,3 +621,31 @@ p button {
     font-size: 12px;
   }
 }
+.jobfilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 31%);
+  gap: 10px;
+  align-items: center;
+  margin: 14px 0;
+}
+.jobfilters .search {
+  margin: 0;
+}
+.jobfilters select {
+  appearance: auto;
+  border: 1px solid #dfe1eb;
+  border-radius: 12px;
+  background: white;
+  padding: 10px;
+  font: inherit;
+  height: 100%;
+}
+.more {
+  margin: 14px auto;
+  color: var(--accent);
+}
+@media (max-width: 560px) {
+  .jobfilters {
+    grid-template-columns: 1fr;
+  }
+}

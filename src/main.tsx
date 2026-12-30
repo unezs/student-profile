@@ -38,6 +38,8 @@ function Workspace({ c }: { c: Catalog }) {
     [data, setData] = useState<{ items: Job[]; unavailable: string[] }>(),
     [jobError, fail] = useState(false),
     [term, filter] = useState(""),
+    [country, setCountry] = useState(""),
+    [limit, setLimit] = useState(24),
     [all, showAll] = useState(false);
   const [previous, setPrevious] = useState<string>();
   const [saving, setSaving] = useState(true);
@@ -139,11 +141,20 @@ function Workspace({ c }: { c: Catalog }) {
     .map((id) => c.materials[id]?.hours)
     .filter((hours): hours is number => !!hours);
   const minutes = Math.round(timed.reduce((a, b) => a + b, 0) * 60);
-  const jobs = (data?.items ?? []).filter((j) =>
-    [j.title, j.company, ...j.skills.map((id) => c.skills[id])]
-      .join(" ")
-      .toLowerCase()
-      .includes(term.toLowerCase().trim()),
+  const locations = (j: Job) =>
+    j.countries?.length ? j.countries : ["Страна не указана"];
+  const russian = (j: Job) => locations(j).includes("Россия");
+  const countries = [...new Set(data?.items.flatMap(locations))].sort((a, b) =>
+    a === "Россия" ? -1 : b === "Россия" ? 1 : a.localeCompare(b, "ru"),
+  );
+  useEffect(() => setLimit(24), [country, term, role, all, data]);
+  const jobs = (data?.items ?? []).filter(
+    (j) =>
+      (!country || country === "all" || locations(j).includes(country)) &&
+      [j.title, j.company, ...j.skills.map((id) => c.skills[id])]
+        .join(" ")
+        .toLowerCase()
+        .includes(term.toLowerCase().trim()),
   );
   const relevant = jobs.filter(
     (j) =>
@@ -155,7 +166,15 @@ function Workspace({ c }: { c: Catalog }) {
     j.skills.filter((i) => role.needs[i]).length +
     j.skills.filter((i) => (scores[i] || 0) >= (role.needs[i] || 1)).length /
       j.skills.length;
-  const results = all ? jobs : relevant.sort((a, b) => rank(b) - rank(a));
+  const ranked = (all ? jobs : relevant).sort(
+    (a, b) => Number(russian(b)) - Number(russian(a)) || rank(b) - rank(a),
+  );
+  const localCount = ranked.filter(russian).length;
+  const pool =
+    country || !localCount
+      ? ranked
+      : ranked.slice(0, localCount + Math.floor((localCount * 2) / 3));
+  const results = pool.slice(0, limit);
   const choices = Object.keys(c.skills)
     .map(Number)
     .filter(
@@ -374,14 +393,27 @@ function Workspace({ c }: { c: Catalog }) {
           )}
           {tab === 2 && (
             <div className="panel" key="jobs">
-              <label className="search">
-                <Search />
-                <input
-                  placeholder="Вакансия, компания или навык"
-                  value={term}
-                  onChange={(e) => filter(e.target.value)}
-                />
-              </label>
+              <div className="jobfilters">
+                <label className="search">
+                  <Search />
+                  <input
+                    placeholder="Вакансия, компания или навык"
+                    value={term}
+                    onChange={(e) => filter(e.target.value)}
+                  />
+                </label>
+                <select
+                  aria-label="Страна"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                >
+                  <option value="">Сначала Россия</option>
+                  <option value="all">Все страны</option>
+                  {countries.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
               <div className="switch">
                 {["По специальности", "Все вакансии"].map((t, i) => (
                   <button
@@ -414,7 +446,15 @@ function Workspace({ c }: { c: Catalog }) {
                   <div className="detail">
                     <h3>{j.title}</h3>
                     <small>
-                      {j.company} · {j.location}
+                      {[
+                        j.company,
+                        j.location,
+                        ...locations(j).filter(
+                          (name) => !j.location?.includes(name),
+                        ),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </small>
                     <small>
                       Совпадает навыков:{" "}
@@ -464,6 +504,18 @@ function Workspace({ c }: { c: Catalog }) {
                   </div>
                 </article>
               ))}
+              {results.length < pool.length && (
+                <button className="more" onClick={() => setLimit(limit + 24)}>
+                  Показать ещё · {pool.length - results.length}
+                </button>
+              )}
+              {data &&
+                results.length === pool.length &&
+                pool.length < ranked.length && (
+                  <button className="more" onClick={() => setCountry("all")}>
+                    Показать все страны
+                  </button>
+                )}
               {data && results.length > 0 && (
                 <small>
                   Навыки из описаний. Уровни взяты из каталога, для

@@ -14,6 +14,7 @@ export type Job = {
   title: string;
   company: string;
   source: string;
+  countries: string[];
   location: string;
   url: string;
   skills: number[];
